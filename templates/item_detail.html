@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block title %}{{ item.title }} — Parvat Bazaar{% endblock %}
+{% block content %}
+<section class="container">
+  <a href="{{ url_for('marketplace.directory', category=item.category) }}" class="text-muted text-sm">← {{ item.category }}</a>
+
+  <div class="detail-grid">
+    <div>
+      <div class="detail-media">
+        {% if item.image_url %}
+          <img src="{{ item.image_url }}" alt="{{ item.title }}">
+        {% else %}
+          <div style="width:100%;height:100%;display:grid;place-items:center;color:var(--text-faint);">
+            <div style="width:80px;height:80px;">{{ m.category_icon(item.category) }}</div>
+          </div>
+        {% endif %}
+      </div>
+
+      <div class="vendor-strip">
+        <div class="vendor-avatar">{{ vendor.user.name[0] }}</div>
+        <div>
+          <div style="font-weight:600;">{{ vendor.user.name }}
+            {% if vendor.is_verified %}<span class="badge badge-gold" data-i18n="item.verified_badge">Verified Himachali Artisan</span>{% endif %}
+            {% if vendor.is_boosted %}<span class="badge badge-cyan" data-i18n="item.top_rated_badge">Top Rated</span>{% endif %}
+          </div>
+          <div class="text-muted text-sm">{{ vendor.category }} · Operates within {{ vendor.operating_radius_km }}km{% if vendor.rating_avg %} · ★ {{ vendor.rating_avg }} ({{ vendor.rating_count }}){% endif %}</div>
+        </div>
+      </div>
+      <p>{{ vendor.bio }}</p>
+
+      {% if item.item_type == 'HOTEL_ROOM' %}
+      <div class="map-embed mb-24">
+        <iframe loading="lazy" src="https://www.openstreetmap.org/export/embed.html?bbox=76.9%2C31.9%2C77.3%2C32.3&layer=mapnik"></iframe>
+      </div>
+      <a class="btn btn-outline btn-block mb-24" target="_blank"
+         href="https://www.google.com/maps/dir/?api=1&destination={{ vendor.user.name|urlencode }}+Himachal+Pradesh"
+         data-i18n="item.get_directions">Get directions</a>
+      {% endif %}
+
+      {% if sibling_items %}
+      <div class="mt-24">
+        <h3 data-i18n="item.also_from_vendor">Also from this vendor</h3>
+        <div class="sibling-list">
+          {% for s in sibling_items %}
+            <a href="{{ url_for('marketplace.item_detail', item_id=s.id) }}" class="sibling-item">
+              <span>{{ s.title }} <span class="text-muted text-sm">({{ s.item_type.replace('_',' ')|title }})</span></span>
+              <span class="mono">₹{{ '%.0f'|format(s.price_rupees) }} {{ s.unit_label }}</span>
+            </a>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+
+      <div class="mt-24">
+        <div class="section-title">
+          <h3 data-i18n="item.reviews">Reviews</h3>
+          {% if item.rating_avg %}<span class="item-rating">★ {{ item.rating_avg }}</span>{% endif %}
+        </div>
+        {% if current_user.is_authenticated %}
+        <form id="review-form" class="panel mb-24" onsubmit="submitReview(event)">
+          <div class="form-group">
+            <label data-i18n="item.write_review">Write a review</label>
+            <select name="rating" required>
+              <option value="5">★★★★★</option><option value="4">★★★★</option>
+              <option value="3">★★★</option><option value="2">★★</option><option value="1">★</option>
+            </select>
+          </div>
+          <div class="form-group"><textarea name="comment" placeholder="How was your experience?"></textarea></div>
+          <button class="btn btn-primary btn-sm" type="submit">Post review</button>
+        </form>
+        {% endif %}
+        {% for r in reviews %}
+          <div class="panel mb-24" style="padding:14px 18px;">
+            <div class="flex" style="justify-content:space-between;">
+              <span class="item-rating">{{ '★' * r.rating }}{{ '☆' * (5 - r.rating) }}</span>
+              <span class="text-muted text-sm">{{ r.created_at.strftime('%d %b %Y') }}</span>
+            </div>
+            {% if r.comment %}<p style="margin-top:8px;">{{ r.comment }}</p>{% endif %}
+          </div>
+        {% else %}
+          <p class="text-muted">No reviews yet — be the first.</p>
+        {% endfor %}
+      </div>
+    </div>
+
+    <aside class="sticky-book">
+      <div class="glass-panel">
+        <span class="item-category">{{ item.category }}</span>
+        <h2 style="margin-top:4px;">{{ item.title }}</h2>
+        <p>{{ item.description }}</p>
+        <div class="item-price" style="font-size:1.4rem; margin-bottom:16px;">₹{{ '%.0f'|format(item.price_rupees) }} <small>{{ item.unit_label }}</small></div>
+
+        {% if item.item_type == 'PRODUCT' %}
+          <p class="text-sm {{ 'text-muted' if item.in_stock else '' }}" style="color: {{ 'var(--emerald)' if item.in_stock else 'var(--crimson)' }};">
+            {{ item.stock_qty }} in stock
+          </p>
+          <div class="form-group">
+            <label>Quantity</label>
+            <input type="number" id="qty-input" value="1" min="1" max="{{ item.stock_qty }}">
+          </div>
+          <button class="btn btn-primary btn-block" {{ 'disabled' if not item.in_stock else '' }}
+            onclick="addToCart({{ item.id }}, parseInt(document.getElementById('qty-input').value || 1))"
+            data-i18n="item.add_to_cart">Add to cart</button>
+        {% elif item.item_type == 'HOTEL_ROOM' %}
+          <div class="form-group">
+            <label>Check-in date</label>
+            <input type="date" id="schedule-input">
+          </div>
+          <button class="btn btn-primary btn-block"
+            onclick="addToCart({{ item.id }}, 1, document.getElementById('schedule-input').value ? document.getElementById('schedule-input').value + 'T14:00:00' : null)"
+            data-i18n="item.book_now">Book now</button>
+        {% else %}
+          <div class="form-group">
+            <label>Preferred date & time</label>
+            <input type="datetime-local" id="schedule-input">
+          </div>
+          <button class="btn btn-primary btn-block"
+            onclick="addToCart({{ item.id }}, 1, document.getElementById('schedule-input').value || null)"
+            data-i18n="item.book_now">Book now</button>
+        {% endif %}
+      </div>
+    </aside>
+  </div>
+</section>
+
+<script>
+async function submitReview(e) {
+  e.preventDefault();
+  const form = e.target;
+  const body = new FormData(form);
+  const res = await fetch("{{ url_for('marketplace.submit_review', item_id=item.id) }}", { method: "POST", body });
+  const data = await res.json();
+  if (data.ok) { showToast("Review posted — thank you!", "success"); setTimeout(() => window.location.reload(), 800); }
+  else { showToast(data.error || "Couldn't post that review.", "error"); }
+}
+</script>
+{% endblock %}

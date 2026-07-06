@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0b0f19">
+<title>{% block title %}Parvat Bazaar — Himachal's Local Marketplace{% endblock %}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+{% block extra_head %}{% endblock %}
+</head>
+<body>
+
+<nav class="navbar">
+  <div class="navbar-inner">
+    <button type="button" class="hamburger-btn" id="hamburger-btn" aria-label="Open menu" aria-expanded="false" aria-controls="mobile-menu">
+      <span></span><span></span><span></span>
+    </button>
+
+    <a href="{{ url_for('marketplace.home') }}" class="brand">
+      <svg class="brand-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M2 19l6-11 4 6 3-4 7 9H2z"/>
+      </svg>
+      Parvat Bazaar
+    </a>
+
+    <div class="nav-links">
+      <a href="{{ url_for('marketplace.directory') }}" data-i18n="nav.marketplace">Marketplace</a>
+      <a href="{{ url_for('marketplace.request_quote') }}" data-i18n="nav.request_quote">Request a Quote</a>
+      {% if current_user.is_authenticated %}
+        {% if current_user.role == 'CUSTOMER' %}
+          <a href="{{ url_for('cart.bookings') }}" data-i18n="nav.bookings">My Bookings</a>
+        {% elif current_user.role in ['WORKER', 'BUSINESS'] %}
+          <a href="{{ url_for('vendor.dashboard') }}" data-i18n="nav.dashboard">Vendor Dashboard</a>
+        {% elif current_user.role == 'ADMIN' %}
+          <a href="{{ url_for('admin.dashboard') }}" data-i18n="admin.title">Control Tower</a>
+        {% endif %}
+      {% endif %}
+    </div>
+
+    <div class="nav-right">
+      <div class="lang-toggle">
+        <button type="button" data-lang="en" class="active">EN</button>
+        <button type="button" data-lang="hi">हिं</button>
+      </div>
+      <button class="sos-btn" onclick="triggerSOS()" title="Emergency SOS">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 9v4M12 17h.01M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/></svg>
+        <span data-i18n="sos.button">SOS</span>
+      </button>
+      {% if current_user.is_authenticated %}
+        <a href="{{ url_for('cart.view_cart') }}" class="cart-link" title="Cart">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.7 13.4a2 2 0 002 1.6h9.7a2 2 0 002-1.6L23 6H6"/></svg>
+          {% if cart_count %}<span class="cart-badge">{{ cart_count }}</span>{% endif %}
+        </a>
+        <a href="{{ url_for('auth.logout') }}" class="btn btn-ghost btn-sm nav-desktop-only" data-i18n="nav.logout">Log out</a>
+      {% else %}
+        <a href="{{ url_for('cart.view_cart') }}" class="cart-link" title="Cart">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.7 13.4a2 2 0 002 1.6h9.7a2 2 0 002-1.6L23 6H6"/></svg>
+          {% if cart_count %}<span class="cart-badge">{{ cart_count }}</span>{% endif %}
+        </a>
+        <a href="{{ url_for('auth.login') }}" class="btn btn-outline btn-sm nav-desktop-only" data-i18n="nav.login">Log in</a>
+        <a href="{{ url_for('auth.register') }}" class="btn btn-primary btn-sm" data-i18n="nav.register">Get Started</a>
+      {% endif %}
+    </div>
+  </div>
+</nav>
+
+<!-- Mobile slide-down menu (mirrors nav-links + account actions) -->
+<div class="mobile-menu-backdrop" id="mobile-menu-backdrop"></div>
+<div class="mobile-menu" id="mobile-menu">
+  <a href="{{ url_for('marketplace.directory') }}">Marketplace</a>
+  <a href="{{ url_for('marketplace.request_quote') }}">Request a Quote</a>
+  {% if current_user.is_authenticated %}
+    {% if current_user.role == 'CUSTOMER' %}
+      <a href="{{ url_for('cart.bookings') }}">My Bookings</a>
+    {% elif current_user.role in ['WORKER', 'BUSINESS'] %}
+      <a href="{{ url_for('vendor.dashboard') }}">Vendor Dashboard</a>
+    {% elif current_user.role == 'ADMIN' %}
+      <a href="{{ url_for('admin.dashboard') }}">Control Tower</a>
+    {% endif %}
+    <a href="{{ url_for('cart.view_cart') }}">Cart{% if cart_count %} ({{ cart_count }}){% endif %}</a>
+    <div class="mobile-menu-divider"></div>
+    <a href="{{ url_for('auth.logout') }}" class="mobile-menu-danger">Log out</a>
+  {% else %}
+    <a href="{{ url_for('cart.view_cart') }}">Cart{% if cart_count %} ({{ cart_count }}){% endif %}</a>
+    <div class="mobile-menu-divider"></div>
+    <a href="{{ url_for('auth.login') }}">Log in</a>
+    <a href="{{ url_for('auth.register') }}">Get Started</a>
+  {% endif %}
+</div>
+
+<div class="container" style="padding-top: 18px;">
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      {% for category, message in messages %}
+        <div class="flash flash-{{ 'error' if category == 'error' else 'success' }}">{{ message }}</div>
+      {% endfor %}
+    {% endif %}
+  {% endwith %}
+</div>
+
+<main>
+  {% block content %}{% endblock %}
+</main>
+
+<footer class="site-footer">
+  <div class="container">
+    <p style="margin-bottom:6px;" data-i18n="footer.tagline">Built for Himachal's local makers, guides, and hosts.</p>
+    <p class="mono" style="font-size:0.75rem; color: var(--text-faint); margin:0;">© {{ current_year }} Parvat Bazaar. All rights reserved.</p>
+  </div>
+</footer>
+
+{% if current_user.is_authenticated %}
+<nav class="mobile-bottom-nav" aria-label="Primary">
+  <a href="{{ url_for('marketplace.home') }}" class="{{ 'active' if request.endpoint == 'marketplace.home' }}">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 11l9-7 9 7"/><path d="M5 10v9a1 1 0 001 1h4v-6h4v6h4a1 1 0 001-1v-9"/></svg>
+    <span>Home</span>
+  </a>
+  <a href="{{ url_for('marketplace.directory') }}" class="{{ 'active' if request.endpoint == 'marketplace.directory' }}">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+    <span>Explore</span>
+  </a>
+  <a href="{{ url_for('marketplace.request_quote') }}" class="mobile-bottom-nav-fab {{ 'active' if request.endpoint == 'marketplace.request_quote' }}">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+  </a>
+  {% if current_user.role == 'CUSTOMER' %}
+    <a href="{{ url_for('cart.bookings') }}" class="{{ 'active' if request.endpoint == 'cart.bookings' }}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+      <span>Bookings</span>
+    </a>
+  {% elif current_user.role in ['WORKER', 'BUSINESS'] %}
+    <a href="{{ url_for('vendor.dashboard') }}" class="{{ 'active' if request.endpoint == 'vendor.dashboard' }}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>
+      <span>Dashboard</span>
+    </a>
+  {% elif current_user.role == 'ADMIN' %}
+    <a href="{{ url_for('admin.dashboard') }}" class="{{ 'active' if request.endpoint == 'admin.dashboard' }}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2l8 4v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6l8-4z"/></svg>
+      <span>Control</span>
+    </a>
+  {% endif %}
+  <a href="{{ url_for('cart.view_cart') }}" class="{{ 'active' if request.endpoint == 'cart.view_cart' }}">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.7 13.4a2 2 0 002 1.6h9.7a2 2 0 002-1.6L23 6H6"/></svg>
+    <span>Cart{% if cart_count %} · {{ cart_count }}{% endif %}</span>
+  </a>
+</nav>
+{% endif %}
+
+<!-- Firebase (real Google / Facebook / Phone-OTP auth — no mock screens) -->
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
+<script>
+  window.__FIREBASE_CONFIG__ = {
+    apiKey: {{ firebase_config.apiKey|tojson }},
+    authDomain: {{ firebase_config.authDomain|tojson }},
+    projectId: {{ firebase_config.projectId|tojson }},
+    appId: {{ firebase_config.appId|tojson }}
+  };
+  window.__RAZORPAY_KEY_ID__ = {{ razorpay_key_id|tojson }};
+</script>
+<script src="{{ url_for('static', filename='js/firebase-auth.js') }}"></script>
+
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+<script src="{{ url_for('static', filename='js/i18n.js') }}"></script>
+<script>
+  // Mobile hamburger menu
+  (function () {
+    const btn = document.getElementById('hamburger-btn');
+    const menu = document.getElementById('mobile-menu');
+    const backdrop = document.getElementById('mobile-menu-backdrop');
+    if (!btn || !menu) return;
+    function closeMenu() {
+      menu.classList.remove('open');
+      backdrop.classList.remove('open');
+      btn.setAttribute('aria-expanded', 'false');
+      document.body.style.overflow = '';
+    }
+    function toggleMenu() {
+      const willOpen = !menu.classList.contains('open');
+      menu.classList.toggle('open', willOpen);
+      backdrop.classList.toggle('open', willOpen);
+      btn.setAttribute('aria-expanded', String(willOpen));
+      document.body.style.overflow = willOpen ? 'hidden' : '';
+    }
+    btn.addEventListener('click', toggleMenu);
+    backdrop.addEventListener('click', closeMenu);
+    menu.querySelectorAll('a').forEach(a => a.addEventListener('click', closeMenu));
+  })();
+</script>
+{% block extra_scripts %}{% endblock %}
+</body>
+</html>

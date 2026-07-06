@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Quote request sent — Parvat Bazaar{% endblock %}
+{% block content %}
+<section class="auth-shell" style="text-align:center;">
+  <div class="glass-panel">
+    <div style="font-size:2.5rem;">📡</div>
+    <h2>Your request is out</h2>
+    <p>We notified {{ matched_count }} matching local provider{{ 's' if matched_count != 1 else '' }} in your category. They'll reach out directly with a quote.</p>
+    <a href="{{ url_for('marketplace.directory') }}" class="btn btn-primary">Browse the marketplace meanwhile</a>
+  </div>
+</section>
+{% endblock %}

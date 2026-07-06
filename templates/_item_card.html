@@ -1,0 +1,27 @@
+{% import "_macros.html" as m %}
+<a href="{{ url_for('marketplace.item_detail', item_id=item.id) }}" class="item-card {{ 'boosted' if item.vendor.is_boosted else '' }}">
+  <div class="item-media">
+    {% if item.image_url %}
+      <img src="{{ item.image_url }}" alt="{{ item.title }}" loading="lazy">
+    {% else %}
+      {{ m.category_icon(item.category) }}
+    {% endif %}
+    <span class="badge badge-type {{ 'badge-cyan' if item.item_type == 'SERVICE' else ('badge-emerald' if item.item_type == 'PRODUCT' else 'badge-gold') }}">
+      {{ item.item_type.replace('_', ' ') }}
+    </span>
+    {% if item.vendor.is_boosted %}
+      <span class="badge badge-boost badge-gold" data-i18n="item.top_rated_badge">Top Rated</span>
+    {% endif %}
+  </div>
+  <div class="item-body">
+    <span class="item-category">{{ item.category }}</span>
+    <span class="item-title">{{ item.title }}</span>
+    <span class="item-vendor">{{ item.vendor.user.name }}{% if item.vendor.is_verified %} · ✓ Verified{% endif %}</span>
+    <div class="item-footer">
+      <span class="item-price">₹{{ '%.0f'|format(item.price_rupees) }} <small>{{ item.unit_label }}</small></span>
+      {% if item.rating_avg %}
+        <span class="item-rating">★ {{ item.rating_avg }}</span>
+      {% endif %}
+    </div>
+  </div>
+</a>

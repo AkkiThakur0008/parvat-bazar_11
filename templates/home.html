@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block content %}
+<section class="hero container">
+  <span class="hero-eyebrow">Himachal Pradesh · Local Marketplace</span>
+  <h1 data-i18n="home.hero_title">The Himalayas' work, worn, eaten, and stayed in — booked in one place</h1>
+  <p class="lead" data-i18n="home.hero_subtitle">Weavers, thangka painters, guides, farmers, and every local trade in Himachal Pradesh — one directory, one booking flow.</p>
+  <div class="hero-actions">
+    <a href="{{ url_for('marketplace.directory') }}" class="btn btn-primary" data-i18n="home.cta_browse">Browse the marketplace</a>
+    <a href="{{ url_for('auth.register') }}?role=WORKER" class="btn btn-outline" data-i18n="home.cta_sell">List your craft or service</a>
+  </div>
+</section>
+
+<div class="container">
+  {{ m.ridge_divider() }}
+</div>
+
+<section class="container">
+  <div class="category-slider">
+    {% for cat in categories[:16] %}
+      <a href="{{ url_for('marketplace.directory', category=cat) }}" class="category-pill">
+        {{ m.category_icon(cat) }}
+        <span>{{ cat }}</span>
+      </a>
+    {% endfor %}
+    <a href="{{ url_for('marketplace.directory') }}" class="category-pill">All categories →</a>
+  </div>
+
+  <div class="section-title">
+    <h2 data-i18n="home.featured">Featured this week</h2>
+  </div>
+  <div class="item-grid">
+    {% for item in featured %}
+      {% include "_item_card.html" %}
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

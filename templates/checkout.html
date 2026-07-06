@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block title %}Checkout — Parvat Bazaar{% endblock %}
+{% block content %}
+<section class="container" style="max-width:720px; padding-bottom:0;">
+  <h2 data-i18n="checkout.title">Confirm your booking</h2>
+  <p class="text-sm" style="color:var(--gold);" data-i18n="checkout.escrow_note">Funds are held securely until you mark the job or stay complete.</p>
+
+  <div class="panel mb-24">
+    {% for line in lines %}
+      <div class="cart-line">
+        <div class="grow">
+          <div style="font-weight:600;">{{ line.item.title }}</div>
+          <div class="text-muted text-sm">{{ line.item.vendor.user.name }} · Qty {{ line.quantity }}</div>
+        </div>
+        <div class="item-price">₹{{ '%.0f'|format(line.line_total/100) }}</div>
+      </div>
+    {% endfor %}
+    <div style="margin-top:12px;">
+      <div class="cart-summary-row"><span>Subtotal</span><span>₹{{ '%.0f'|format(subtotal/100) }}</span></div>
+      <div class="cart-summary-row"><span>Platform fee ({{ commission_percent }}%, from vendor payout)</span><span>₹{{ '%.0f'|format(fee/100) }}</span></div>
+      <div class="cart-summary-row total"><span>Total due now</span><span>₹{{ '%.0f'|format(subtotal/100) }}</span></div>
+    </div>
+  </div>
+
+  <div class="flex gap-8 text-sm text-muted mb-24">
+    <span class="badge badge-emerald">🔒 Escrow protected</span>
+    <span class="badge badge-cyan">Verified vendors</span>
+    <span class="badge badge-gold">Secure checkout</span>
+  </div>
+</section>
+
+<form method="POST" action="{{ url_for('cart.checkout') }}" id="checkout-form">
+  <input type="hidden" name="razorpay_order_id" id="rp-order-id">
+  <input type="hidden" name="razorpay_payment_id" id="rp-payment-id">
+  <input type="hidden" name="razorpay_signature" id="rp-signature">
+  <div class="floating-sheet">
+    <div class="container" style="display:flex;align-items:center;justify-content:space-between;">
+      <div>
+        <div class="text-muted text-sm">Total due</div>
+        <div style="font-size:1.4rem;font-weight:700;font-family:var(--font-mono);">₹{{ '%.0f'|format(subtotal/100) }}</div>
+      </div>
+      <button type="button" class="btn btn-primary" id="pay-btn" style="animation: sos-pulse 3s ease-in-out infinite;">
+        <span class="btn-label" data-i18n="checkout.confirm">Confirm & pay</span>
+      </button>
+    </div>
+  </div>
+</form>
+
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script>
+document.getElementById('pay-btn').addEventListener('click', async function () {
+  const btn = this;
+  btn.disabled = true;
+  const originalLabel = btn.querySelector('.btn-label').textContent;
+  btn.querySelector('.btn-label').textContent = 'Opening secure payment…';
+
+  try {
+    const res = await fetch("{{ url_for('cart.create_checkout_payment_order') }}", { method: 'POST' });
+    const data = await res.json();
+    if (!data.ok) {
+      showToast(data.error || 'Could not start payment.', 'error');
+      btn.disabled = false;
+      btn.querySelector('.btn-label').textContent = originalLabel;
+      return;
+    }
+
+    const rzp = new Razorpay({
+      key: data.key_id,
+      amount: data.amount,
+      currency: data.currency,
+      order_id: data.order_id,
+      name: 'Parvat Bazaar',
+      description: 'Booking payment',
+      prefill: {
+        name: data.customer_name || '',
+        email: data.customer_email || '',
+        contact: data.customer_phone || ''
+      },
+      theme: { color: '#00e5ff' },
+      handler: function (response) {
+        document.getElementById('rp-order-id').value = response.razorpay_order_id;
+        document.getElementById('rp-payment-id').value = response.razorpay_payment_id;
+        document.getElementById('rp-signature').value = response.razorpay_signature;
+        document.getElementById('checkout-form').submit();
+      },
+      modal: {
+        ondismiss: function () {
+          btn.disabled = false;
+          btn.querySelector('.btn-label').textContent = originalLabel;
+        }
+      }
+    });
+    rzp.on('payment.failed', function (resp) {
+      showToast('Payment failed: ' + (resp.error && resp.error.description ? resp.error.description : 'please try again.'), 'error');
+      btn.disabled = false;
+      btn.querySelector('.btn-label').textContent = originalLabel;
+    });
+    rzp.open();
+  } catch (e) {
+    showToast('Network error — please try again.', 'error');
+    btn.disabled = false;
+    btn.querySelector('.btn-label').textContent = originalLabel;
+  }
+});
+</script>
+
+<!-- Exit-intent offer -->
+<div id="exit-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:200;align-items:center;justify-content:center;">
+  <div class="glass-panel" style="max-width:380px;text-align:center;">
+    <h3>Before you go —</h3>
+    <p>Complete this booking in the next 10 minutes and we'll flag it for a 5% loyalty credit on your next order.</p>
+    <button class="btn btn-primary btn-block" onclick="dismissModal('exit-modal')">Continue booking</button>
+    <button class="btn btn-ghost btn-block mt-24" onclick="dismissModal('exit-modal')" style="margin-top:8px;">No thanks</button>
+  </div>
+</div>
+<script>enableExitIntent('exit-modal');</script>
+{% endblock %}

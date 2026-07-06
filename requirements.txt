@@ -1,0 +1,18 @@
+Flask==3.0.3
+Flask-SQLAlchemy==3.1.1
+Flask-Login==0.6.3
+Werkzeug==3.0.3
+python-dotenv==1.0.1
+
+
+# Real Firebase Authentication (Google / Facebook / Phone-OTP) verification
+google-auth==2.35.0
+requests==2.32.3
+
+# Real Razorpay payment gateway
+razorpay==1.4.2
+
+
+gunicorn==21.2.0
+setuptools==75.0.0
+gunicorn"app:create_app()"

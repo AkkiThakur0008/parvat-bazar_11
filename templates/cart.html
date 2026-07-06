@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Your cart — Parvat Bazaar{% endblock %}
+{% block content %}
+<section class="container" style="max-width:720px;">
+  <h2 data-i18n="cart.title">Your cart</h2>
+  {% if lines %}
+    <div class="panel">
+      {% for line in lines %}
+        <div class="cart-line">
+          <div class="cart-line-media">
+            {% if line.item.image_url %}<img src="{{ line.item.image_url }}" alt="">{% endif %}
+          </div>
+          <div class="grow">
+            <div style="font-weight:600;">{{ line.item.title }}</div>
+            <div class="text-muted text-sm">{{ line.item.vendor.user.name }} · Qty {{ line.quantity }}
+              {% if line.scheduled_for %} · {{ line.scheduled_for }}{% endif %}</div>
+          </div>
+          <div class="item-price">₹{{ '%.0f'|format(line.line_total / 100) }}</div>
+          <button class="btn btn-outline btn-sm" onclick="removeFromCart({{ line.item.id }})">Remove</button>
+        </div>
+      {% endfor %}
+
+      <div style="margin-top:16px;">
+        <div class="cart-summary-row"><span data-i18n="cart.subtotal">Subtotal</span><span>₹{{ '%.0f'|format(subtotal / 100) }}</span></div>
+        <div class="cart-summary-row"><span data-i18n="cart.platform_fee">Platform service fee</span><span>₹{{ '%.0f'|format(fee/100) }} ({{ commission_percent }}% — paid by vendor from this total)</span></div>
+        <div class="cart-summary-row total"><span data-i18n="cart.total">Total due</span><span>₹{{ '%.0f'|format(total/100) }}</span></div>
+      </div>
+      <a href="{{ url_for('cart.checkout') }}" class="btn btn-primary btn-block mt-24" data-i18n="cart.checkout">Proceed to checkout</a>
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.7 13.4a2 2 0 002 1.6h9.7a2 2 0 002-1.6L23 6H6"/></svg>
+      <p data-i18n="cart.empty">Your cart is empty.</p>
+      <a href="{{ url_for('marketplace.directory') }}" class="btn btn-outline btn-sm">Browse the marketplace</a>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

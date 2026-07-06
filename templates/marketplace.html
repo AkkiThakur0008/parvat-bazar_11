@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block title %}Marketplace — Parvat Bazaar{% endblock %}
+{% block content %}
+<section class="container">
+  <div class="category-slider">
+    <a href="{{ url_for('marketplace.directory') }}" class="category-pill {{ 'active' if not active_category }}" data-i18n="filter.all_categories">All categories</a>
+    {% for cat in categories %}
+      <a href="{{ url_for('marketplace.directory', category=cat) }}" class="category-pill {{ 'active' if active_category == cat }}">
+        {{ m.category_icon(cat) }}<span>{{ cat }}</span>
+      </a>
+    {% endfor %}
+  </div>
+
+  <form class="toolbar" method="get" action="{{ url_for('marketplace.directory') }}">
+    {% if active_category %}<input type="hidden" name="category" value="{{ active_category }}">{% endif %}
+    <input type="text" name="q" class="search-input" placeholder="Search for a service, artisan, or product…" data-i18n-placeholder="search.placeholder" value="{{ query_text }}">
+    <select name="type" onchange="this.form.submit()" style="width:auto;">
+      <option value="">All types</option>
+      <option value="SERVICE" {{ 'selected' if active_type == 'SERVICE' }}>Services</option>
+      <option value="PRODUCT" {{ 'selected' if active_type == 'PRODUCT' }}>Products</option>
+      <option value="HOTEL_ROOM" {{ 'selected' if active_type == 'HOTEL_ROOM' }}>Hotel Rooms</option>
+    </select>
+    <button type="submit" class="btn btn-ghost btn-sm">Search</button>
+    <div class="view-toggle">
+      <button type="button" data-view="grid" class="active" onclick="setView('grid')" title="Grid" data-i18n="filter.grid">Grid</button>
+      <button type="button" data-view="list" onclick="setView('list')" title="List" data-i18n="filter.list">List</button>
+    </div>
+  </form>
+
+  {% if items %}
+    <div class="item-grid" id="item-grid">
+      {% for item in items %}
+        {% include "_item_card.html" %}
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 20l6-16 4 8 3-4 3 8"/></svg>
+      <p>No listings match that search yet. Try a different category, or be the first to list here.</p>
+      <a href="{{ url_for('auth.register') }}" class="btn btn-outline btn-sm">List your service</a>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

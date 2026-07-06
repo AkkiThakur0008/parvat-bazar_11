@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}My Bookings — Parvat Bazaar{% endblock %}
+{% block content %}
+<section class="container" style="max-width:820px;">
+  <h2 data-i18n="bookings.title">My Bookings</h2>
+
+  {% if orders %}
+    <div id="orders-list">
+      {% for order in orders %}
+        <div class="order-card" id="order-{{ order.id }}">
+          <div>
+            <div style="font-weight:600;">Order #{{ order.id }} · ₹{{ '%.0f'|format(order.total_rupees) }}</div>
+            <div class="text-muted text-sm">{{ order.created_at.strftime('%d %b %Y, %H:%M') }}</div>
+            <ul style="margin:8px 0 0; padding-left:18px; color:var(--text-muted); font-size:0.86rem;">
+              {% for line in order.lines %}
+                <li>{{ line.item.title }} × {{ line.quantity }}</li>
+              {% endfor %}
+            </ul>
+          </div>
+          <div style="text-align:right;">
+            <span class="status-pill status-{{ order.status }}" id="status-{{ order.id }}">{{ order.status.replace('_',' ') }}</span>
+            <div class="flex gap-8 mt-24" style="justify-content:flex-end;">
+              {% if order.status == 'CONFIRMED' %}
+                <button class="btn btn-outline btn-sm" onclick="advanceOrder({{ order.id }})" data-i18n="bookings.mark_progress">Mark in progress</button>
+              {% elif order.status == 'IN_PROGRESS' %}
+                <button class="btn btn-primary btn-sm" onclick="advanceOrder({{ order.id }})" data-i18n="bookings.mark_complete">Mark complete & release payment</button>
+              {% endif %}
+              {% if order.status in ['PENDING', 'CONFIRMED'] %}
+                <button class="btn btn-danger btn-sm" onclick="cancelOrder({{ order.id }})" data-i18n="bookings.cancel">Cancel booking</button>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 20l6-16 4 8 3-4 3 8"/></svg>
+      <p data-i18n="bookings.empty">No bookings yet — browse the marketplace to get started.</p>
+      <a href="{{ url_for('marketplace.directory') }}" class="btn btn-outline btn-sm">Browse the marketplace</a>
+    </div>
+  {% endif %}
+</section>
+
+<script>
+async function advanceOrder(id) {
+  const res = await fetch(`/order/${id}/advance`, { method: "POST" });
+  const data = await res.json();
+  if (data.ok) { showToast(`Order #${id} is now ${data.status.replace('_',' ')}.`, "success"); setTimeout(() => window.location.reload(), 700); }
+  else showToast(data.error, "error");
+}
+async function cancelOrder(id) {
+  if (!confirm("Cancel this booking?")) return;
+  const res = await fetch(`/order/${id}/cancel`, { method: "POST" });
+  const data = await res.json();
+  if (data.ok) { showToast(`Order #${id} cancelled.`, "success"); setTimeout(() => window.location.reload(), 700); }
+  else showToast(data.error, "error");
+}
+connectLiveStream((evt) => {
+  if (evt.type === "order_status_changed") {
+    const pill = document.getElementById(`status-${evt.payload.order_id}`);
+    if (pill) { pill.textContent = evt.payload.status.replace('_',' '); pill.className = `status-pill status-${evt.payload.status}`; }
+  }
+});
+</script>
+{% endblock %}

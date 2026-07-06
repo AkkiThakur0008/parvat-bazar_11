@@ -1,0 +1,192 @@
+{% extends "base.html" %}
+{% block title %}Vendor Dashboard — Parvat Bazaar{% endblock %}
+{% block extra_head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+{% endblock %}
+{% block content %}
+<section class="container">
+  <h2 data-i18n="vendor.dashboard_title">Vendor Dashboard</h2>
+
+  <div class="stat-grid">
+    <div class="stat-card"><div class="stat-value">{{ total_bookings }}</div><div class="stat-label">Total bookings</div></div>
+    <div class="stat-card"><div class="stat-value">₹{{ '%.0f'|format(gross_rupees) }}</div><div class="stat-label">Gross volume (all-time)</div></div>
+    <div class="stat-card"><div class="stat-value">₹{{ '%.0f'|format(vendor.wallet_balance_rupees) }}</div><div class="stat-label" data-i18n="vendor.wallet_balance">Wallet balance</div></div>
+    <div class="stat-card"><div class="stat-value">{{ vendor.rating_avg or '—' }}</div><div class="stat-label">Rating ({{ vendor.rating_count }} reviews)</div></div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab-btn active" onclick="showTab('listings')">Listings</button>
+    <button class="tab-btn" onclick="showTab('earnings')">Earnings</button>
+    <button class="tab-btn" onclick="showTab('growth')">Visibility & Subscription</button>
+  </div>
+
+  <div class="tab-panel active" id="tab-listings">
+    <div class="section-title">
+      <h3 data-i18n="vendor.add_listing">Add a listing</h3>
+    </div>
+    <form method="POST" action="{{ url_for('vendor.create_item') }}" class="panel mb-24">
+      <div class="form-group">
+        <label>Listing type</label>
+        <select name="item_type" id="item-type-select" onchange="toggleTypeFields()">
+          <option value="SERVICE">Service (bookable time)</option>
+          <option value="PRODUCT">Product (physical goods)</option>
+          {% if vendor.category in ['Local Homestay Host', 'Boutique Hotel'] %}
+          <option value="HOTEL_ROOM">Hotel Room</option>
+          {% endif %}
+        </select>
+      </div>
+      <div class="form-group"><label>Title</label><input type="text" name="title" required></div>
+      <div class="form-group"><label>Description</label><textarea name="description"></textarea></div>
+      <div class="flex gap-16">
+        <div class="form-group grow"><label>Price (₹)</label><input type="number" name="price_rupees" step="0.01" required></div>
+        <div class="form-group grow"><label>Unit label</label><input type="text" name="unit_label" placeholder="per hour / per item / per night"></div>
+      </div>
+      <div class="form-group" id="stock-field" style="display:none;"><label>Stock quantity</label><input type="number" name="stock_qty" value="10"></div>
+      <div class="flex gap-16" id="hotel-fields" style="display:none;">
+        <div class="form-group grow"><label>Room type</label><input type="text" name="room_type"></div>
+        <div class="form-group grow"><label>Max guests</label><input type="number" name="max_guests" value="2"></div>
+      </div>
+      <div class="form-group"><label>Image URL (optional)</label><input type="text" name="image_url" placeholder="https://…"></div>
+      <button type="submit" class="btn btn-primary">Publish listing</button>
+    </form>
+
+    {% for item in items %}
+      <div class="dash-item-row">
+        <span class="badge {{ 'badge-cyan' if item.item_type == 'SERVICE' else ('badge-emerald' if item.item_type == 'PRODUCT' else 'badge-gold') }}">{{ item.item_type.replace('_',' ') }}</span>
+        <div class="grow">
+          <div style="font-weight:600;">{{ item.title }}</div>
+          <div class="text-muted text-sm">₹{{ '%.0f'|format(item.price_rupees) }} {{ item.unit_label }} {% if item.stock_qty is not none %}· {{ item.stock_qty }} in stock{% endif %}</div>
+        </div>
+        <span class="badge {{ 'badge-emerald' if item.is_active else 'badge-crimson' }}">{{ 'Active' if item.is_active else 'Hidden' }}</span>
+        <button class="btn btn-outline btn-sm" onclick="toggleActive({{ item.id }}, this)">{{ 'Hide' if item.is_active else 'Show' }}</button>
+        <form method="POST" action="{{ url_for('vendor.delete_item', item_id=item.id) }}" onsubmit="return confirm('Delete this listing?')">
+          <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+        </form>
+      </div>
+    {% else %}
+      <p class="text-muted">No listings yet — add your first one above.</p>
+    {% endfor %}
+  </div>
+
+  <div class="tab-panel" id="tab-earnings">
+    <div class="chart-card">
+      <canvas id="earningsChart" height="90"></canvas>
+    </div>
+  </div>
+
+  <div class="tab-panel" id="tab-growth">
+    <div class="panel mb-24">
+      <h3>Subscription tier</h3>
+      <p>Free tier is capped at {{ free_cap }} lead-broadcast matches per month. Pro (₹{{ '%.0f'|format(pro_price_rupees) }}/mo) removes the cap and unlocks analytics + an embeddable booking widget.</p>
+      <div style="margin-bottom:12px;">
+        Current tier: <span class="badge {{ 'badge-gold' if vendor.subscription_tier == 'PRO' else 'badge-cyan' }}">{{ vendor.subscription_tier }}</span>
+        {% if vendor.subscription_tier == 'PRO' and vendor.subscription_renews_at %}
+          <span class="text-sm text-muted">renews {{ vendor.subscription_renews_at.strftime('%d %b %Y') }}</span>
+        {% endif %}
+      </div>
+      {% if vendor.subscription_tier == 'PRO' %}
+        <form method="POST" action="{{ url_for('vendor.downgrade_subscription') }}">
+          <button class="btn btn-outline" type="submit">Switch to Free</button>
+        </form>
+      {% else %}
+        <button class="btn btn-gold" id="upgrade-pro-btn" type="button">Upgrade to Pro — ₹{{ '%.0f'|format(pro_price_rupees) }}</button>
+      {% endif %}
+    </div>
+
+    <div class="panel">
+      <h3 data-i18n="vendor.boost_cta">Boost my listings</h3>
+      <p>Pay ₹{{ '%.0f'|format(boost_rate_rupees) }}/hour to sort first in your category with a glowing "Top Rated" badge.
+        {% if vendor.is_boosted %}Currently boosted until {{ vendor.boosted_until.strftime('%d %b, %H:%M') }}.{% endif %}
+      </p>
+      <div class="flex gap-8">
+        <input type="number" id="boost-hours" value="4" min="1" max="72" style="width:100px;">
+        <button class="btn btn-gold" id="boost-btn" type="button">Boost now</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+  <script>
+  async function payAndConfirm(createOrderUrl, confirmUrl, extraFormData, extraConfirmBody) {
+    const res = await fetch(createOrderUrl, { method: 'POST', body: extraFormData });
+    const data = await res.json();
+    if (!data.ok) { showToast(data.error || 'Could not start payment.', 'error'); return; }
+
+    const rzp = new Razorpay({
+      key: data.key_id, amount: data.amount, currency: data.currency, order_id: data.order_id,
+      name: 'Parvat Bazaar', description: 'Vendor payment',
+      prefill: { name: data.customer_name || '', email: data.customer_email || '', contact: data.customer_phone || '' },
+      theme: { color: '#d4af6a' },
+      handler: async function (response) {
+        const confirmRes = await fetch(confirmUrl, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ...response, ...(extraConfirmBody || {}), hours: data.hours })
+        });
+        const confirmData = await confirmRes.json();
+        if (confirmData.ok) { window.location.href = confirmData.redirect; }
+        else { showToast(confirmData.error || 'Payment could not be verified.', 'error'); }
+      }
+    });
+    rzp.on('payment.failed', () => showToast('Payment failed — please try again.', 'error'));
+    rzp.open();
+  }
+
+  const upgradeBtn = document.getElementById('upgrade-pro-btn');
+  if (upgradeBtn) {
+    upgradeBtn.addEventListener('click', () => {
+      payAndConfirm("{{ url_for('vendor.create_subscription_order') }}", "{{ url_for('vendor.confirm_subscription') }}");
+    });
+  }
+  document.getElementById('boost-btn').addEventListener('click', () => {
+    const hours = document.getElementById('boost-hours').value;
+    const fd = new FormData(); fd.append('hours', hours);
+    payAndConfirm("{{ url_for('vendor.create_boost_order') }}", "{{ url_for('vendor.confirm_boost') }}", fd);
+  });
+  </script>
+</section>
+
+<script>
+function showTab(name) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  event.currentTarget.classList.add('active');
+  document.getElementById(`tab-${name}`).classList.add('active');
+  if (name === 'earnings' && !window.__chartLoaded) loadChart();
+}
+function toggleTypeFields() {
+  const t = document.getElementById('item-type-select').value;
+  document.getElementById('stock-field').style.display = t === 'PRODUCT' ? 'block' : 'none';
+  document.getElementById('hotel-fields').style.display = t === 'HOTEL_ROOM' ? 'flex' : 'none';
+}
+async function toggleActive(id, btn) {
+  const res = await fetch(`/vendor/item/${id}/toggle-active`, { method: "POST" });
+  const data = await res.json();
+  if (data.ok) window.location.reload();
+}
+async function loadChart() {
+  window.__chartLoaded = true;
+  const res = await fetch("{{ url_for('vendor.earnings_data') }}");
+  const d = await res.json();
+  new Chart(document.getElementById('earningsChart'), {
+    type: 'line',
+    data: {
+      labels: d.labels.length ? d.labels : ['No data yet'],
+      datasets: [
+        { label: 'Earnings (₹)', data: d.earnings.length ? d.earnings : [0], borderColor: '#00e5ff', backgroundColor: 'rgba(0,229,255,0.1)', tension: 0.35, fill: true, yAxisID: 'y' },
+        { label: 'Bookings', data: d.bookings.length ? d.bookings : [0], borderColor: '#d4af6a', tension: 0.35, yAxisID: 'y1' },
+      ]
+    },
+    options: {
+      responsive: true,
+      scales: {
+        y: { position: 'left', ticks: { color: '#8b93a7' }, grid: { color: 'rgba(148,163,209,0.08)' } },
+        y1: { position: 'right', ticks: { color: '#8b93a7' }, grid: { display: false } },
+        x: { ticks: { color: '#8b93a7' }, grid: { display: false } },
+      },
+      plugins: { legend: { labels: { color: '#e8ecf4' } } },
+    }
+  });
+}
+toggleTypeFields();
+</script>
+{% endblock %}

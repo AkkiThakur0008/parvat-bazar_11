@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block title %}Control Tower — Parvat Bazaar Admin{% endblock %}
+{% block extra_head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+{% endblock %}
+{% block content %}
+<section class="container">
+  <h2 data-i18n="admin.title">Control Tower</h2>
+
+  <div class="stat-grid">
+    <div class="stat-card"><div class="stat-value">{{ total_users }}</div><div class="stat-label">Total users</div></div>
+    <div class="stat-card"><div class="stat-value">{{ total_vendors }}</div><div class="stat-label">Registered vendors</div></div>
+    <div class="stat-card"><div class="stat-value">{{ total_orders }}</div><div class="stat-label">Total orders</div></div>
+    <div class="stat-card"><div class="stat-value" id="stat-revenue">…</div><div class="stat-label">Commission revenue (₹)</div></div>
+  </div>
+
+  <div class="stat-grid">
+    <div class="chart-card"><h4>Orders — last 14 days</h4><canvas id="dailyChart" height="140"></canvas></div>
+    <div class="chart-card"><h4>Category breakdown</h4><canvas id="categoryChart" height="140"></canvas></div>
+    <div class="chart-card"><h4>Revenue streams (₹)</h4><canvas id="revenueChart" height="140"></canvas></div>
+  </div>
+
+  <div class="dash-layout mt-24">
+    <div>
+      <h3 data-i18n="admin.pending_verifications">Pending verifications</h3>
+      {% for v in pending_verifications %}
+        <div class="dash-item-row">
+          <div class="grow">
+            <div style="font-weight:600;">{{ v.user.name }}</div>
+            <div class="text-muted text-sm">{{ v.category }}</div>
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="verifyVendor({{ v.id }}, this)">Verify</button>
+        </div>
+      {% else %}
+        <p class="text-muted">All vendors verified.</p>
+      {% endfor %}
+    </div>
+    <div>
+      <h3 data-i18n="admin.live_sos">Live SOS feed</h3>
+      <div id="sos-feed">
+        {% for alert in open_sos %}
+          <div class="dash-item-row" id="sos-{{ alert.id }}" style="border-color: rgba(255,77,106,0.4);">
+            <span class="badge badge-crimson">OPEN</span>
+            <div class="grow">
+              <div style="font-weight:600;">Lat {{ '%.4f'|format(alert.latitude) }}, Lng {{ '%.4f'|format(alert.longitude) }}</div>
+              <div class="text-muted text-sm">{{ alert.created_at.strftime('%d %b, %H:%M') }}{% if alert.message %} · {{ alert.message }}{% endif %}</div>
+            </div>
+            <button class="btn btn-outline btn-sm" onclick="resolveSOS({{ alert.id }}, this)">Resolve</button>
+          </div>
+        {% else %}
+          <p class="text-muted">No active SOS alerts.</p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+async function verifyVendor(id, btn) {
+  const res = await fetch(`/admin/verify/${id}`, { method: "POST" });
+  const data = await res.json();
+  if (data.ok) { btn.closest('.dash-item-row').remove(); showToast("Vendor verified.", "success"); }
+}
+async function resolveSOS(id, btn) {
+  const res = await fetch(`/admin/sos/${id}/resolve`, { method: "POST" });
+  const data = await res.json();
+  if (data.ok) { btn.closest('.dash-item-row').remove(); showToast(`SOS #${id} resolved.`, "success"); }
+}
+
+async function loadStats() {
+  const res = await fetch("{{ url_for('admin.stats') }}");
+  const d = await res.json();
+  document.getElementById('stat-revenue').textContent = `₹${d.commission_revenue_rupees.toFixed(0)}`;
+
+  new Chart(document.getElementById('dailyChart'), {
+    type: 'bar',
+    data: { labels: d.daily_labels.length ? d.daily_labels : ['No data'], datasets: [{ label: 'Orders', data: d.daily_orders.length ? d.daily_orders : [0], backgroundColor: '#00e5ff' }] },
+    options: { plugins: { legend: { display: false } }, scales: { x: { ticks: { color: '#8b93a7' }, grid: { display: false } }, y: { ticks: { color: '#8b93a7' }, grid: { color: 'rgba(148,163,209,0.08)' } } } }
+  });
+
+  const catLabels = Object.keys(d.category_breakdown);
+  new Chart(document.getElementById('categoryChart'), {
+    type: 'doughnut',
+    data: { labels: catLabels.length ? catLabels : ['No data'], datasets: [{ data: catLabels.length ? Object.values(d.category_breakdown) : [1], backgroundColor: ['#00e5ff','#d4af6a','#34d399','#ff4d6a','#8b93a7','#7c93ff','#ffb020'] } ] },
+    options: { plugins: { legend: { labels: { color: '#e8ecf4', boxWidth: 10, font: { size: 10 } }, position: 'bottom' } } }
+  });
+
+  new Chart(document.getElementById('revenueChart'), {
+    type: 'bar',
+    data: {
+      labels: ['Commission', 'Boosts', 'Subscriptions'],
+      datasets: [{ data: [d.commission_revenue_rupees, d.boost_revenue_rupees, d.subscription_revenue_rupees], backgroundColor: ['#00e5ff','#d4af6a','#34d399'] }]
+    },
+    options: { indexAxis: 'y', plugins: { legend: { display: false } }, scales: { x: { ticks: { color: '#8b93a7' }, grid: { color: 'rgba(148,163,209,0.08)' } }, y: { ticks: { color: '#8b93a7' }, grid: { display: false } } } }
+  });
+}
+loadStats();
+
+connectLiveStream((evt) => {
+  if (evt.type === 'sos_alert') {
+    showToast(`New SOS alert from ${evt.payload.user_name}`, "error");
+    const feed = document.getElementById('sos-feed');
+    const div = document.createElement('div');
+    div.className = 'dash-item-row';
+    div.id = `sos-${evt.payload.alert_id}`;
+    div.style.borderColor = 'rgba(255,77,106,0.4)';
+    div.innerHTML = `<span class="badge badge-crimson">OPEN</span><div class="grow"><div style="font-weight:600;">Lat ${evt.payload.latitude.toFixed(4)}, Lng ${evt.payload.longitude.toFixed(4)}</div><div class="text-muted text-sm">just now · ${evt.payload.message || ''}</div></div><button class="btn btn-outline btn-sm" onclick="resolveSOS(${evt.payload.alert_id}, this)">Resolve</button>`;
+    feed.prepend(div);
+  }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,60 @@
+{% macro ridge_divider(flip=False) %}
+<svg class="ridge-divider" viewBox="0 0 1180 46" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg" style="{{ 'transform: scaleY(-1);' if flip else '' }}">
+  <path d="M0 40 L90 18 L150 34 L230 6 L310 30 L400 12 L470 36 L560 4 L650 28 L730 14 L820 38 L900 10 L980 32 L1060 16 L1180 38"></path>
+</svg>
+{% endmacro %}
+
+{% macro category_icon(category) %}
+{% set c = category|lower %}
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+{% if 'weav' in c or 'pashmina' in c or 'wool' in c or 'rumal' in c or 'embroider' in c %}
+  <path d="M3 6h18M3 12h18M3 18h18M7 3v18M17 3v18"/>
+{% elif 'thangka' in c or 'paint' in c %}
+  <path d="M4 20l6-16 4 8 3-4 3 8"/><circle cx="12" cy="4" r="1"/>
+{% elif 'wood' in c or 'carpent' in c %}
+  <path d="M3 12h18M6 8l-3 4 3 4M18 8l3 4-3 4"/>
+{% elif 'apple' in c or 'farm' in c or 'orchard' in c or 'honey' in c or 'herb' in c or 'saffron' in c or 'dairy' in c %}
+  <path d="M12 8c-3 0-5 2.5-5 5.5A5.5 5.5 0 0012 19a5.5 5.5 0 005-5.5C17 10.5 15 8 12 8zM12 8V4M9 5c1-1 3-1 3 0"/>
+{% elif 'homestay' in c or 'hotel' in c %}
+  <path d="M3 21V9l9-6 9 6v12M9 21v-6h6v6"/>
+{% elif 'trek' in c or 'mountain' in c or 'guide' in c or 'ski' in c or 'safari' in c or 'fishing' in c %}
+  <path d="M3 20l6-10 4 6 3-5 5 9H3z"/>
+{% elif 'raft' in c %}
+  <path d="M3 17c3-4 15-4 18 0M6 13l12 0M12 13V6"/>
+{% elif 'taxi' in c or 'driver' in c or 'cab' in c or 'moving' in c or 'pack' in c %}
+  <path d="M4 17h1a2 2 0 004 0h6a2 2 0 004 0h1v-5l-2-4H6l-2 4z"/>
+{% elif 'porter' in c or 'mule' in c %}
+  <path d="M8 6a3 3 0 116 0M6 20l2-8h8l2 8M9 12V9M15 12V9"/>
+{% elif 'plumb' in c %}
+  <path d="M6 3v6a3 3 0 003 3h1v9M18 21v-6a3 3 0 00-3-3h-1"/>
+{% elif 'electric' in c or 'solar' in c %}
+  <path d="M13 2L4 14h6l-1 8 9-12h-6z"/>
+{% elif 'mason' in c or 'roof' in c %}
+  <path d="M3 10l9-7 9 7M5 10v10h14V10"/>
+{% elif 'weld' in c or 'metal' in c or 'sculpt' in c %}
+  <path d="M6 18l4-4M4 20l3-3M14 6l4 4-8 8-4-4z"/>
+{% elif 'ac ' in c or 'refriger' in c or 'appliance' in c or 'repair' in c or 'computer' in c or 'mobile' in c %}
+  <rect x="4" y="5" width="16" height="14" rx="2"/><path d="M8 9h8M8 13h5"/>
+{% elif 'makeup' in c or 'mehendi' in c or 'hair' in c or 'tailor' in c or 'boutique' in c %}
+  <path d="M12 3c-2 3-2 6 0 9M6 21c1-4 3-6 6-6s5 2 6 6"/>
+{% elif 'photo' in c or 'video' in c %}
+  <path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>
+{% elif 'event' in c or 'decor' in c or 'cater' in c or 'cook' in c or 'bakery' in c or 'confection' in c %}
+  <path d="M4 20h16M6 20V9a6 6 0 0112 0v11"/>
+{% elif 'priest' in c or 'pooja' in c %}
+  <path d="M12 2v6M8 8h8l2 14H6z"/>
+{% elif 'yoga' in c or 'wellness' in c or 'ayurved' in c %}
+  <circle cx="12" cy="6" r="2"/><path d="M12 8v5l-4 7M12 13l4 7M8 13h8"/>
+{% elif 'music' in c or 'dhol' in c or 'dance' in c or 'folk' in c %}
+  <circle cx="6" cy="18" r="2"/><circle cx="16" cy="16" r="2"/><path d="M8 18V6l10-2v12"/>
+{% elif 'nursery' in c or 'landscap' in c or 'pest' in c %}
+  <path d="M12 21V9M8 13c0-3 2-5 4-5s4 2 4 5"/>
+{% elif 'locksmith' in c %}
+  <circle cx="12" cy="8" r="4"/><path d="M12 12v8"/>
+{% elif 'tutor' in c %}
+  <path d="M4 6h16v10H4zM8 20h8"/>
+{% else %}
+  <circle cx="12" cy="12" r="9"/><path d="M9 12l2 2 4-4"/>
+{% endif %}
+</svg>
+{% endmacro %}

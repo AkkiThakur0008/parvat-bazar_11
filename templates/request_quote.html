@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Request a Quote — Parvat Bazaar{% endblock %}
+{% block content %}
+<section class="auth-shell">
+  <h2>Broadcast a job request</h2>
+  <p>Describe what you need once — we'll notify the top 3 matching local providers instantly.</p>
+  {% if error %}<div class="flash flash-error">{{ error }}</div>{% endif %}
+  <div class="glass-panel">
+    <form method="POST" action="{{ url_for('marketplace.request_quote') }}">
+      <div class="form-group">
+        <label>Category</label>
+        <select name="category" required>
+          <option value="">Select a category</option>
+          {% for cat in categories %}<option value="{{ cat }}">{{ cat }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Describe the job</label>
+        <textarea name="description" required minlength="10" placeholder="e.g. Need a full bathroom re-piping in a 2BHK, ready to start next week."></textarea>
+      </div>
+      <div class="form-group">
+        <label>Budget hint (₹, optional)</label>
+        <input type="number" name="budget_hint" step="0.01">
+      </div>
+      <button type="submit" class="btn btn-primary btn-block">Broadcast to top 3 matches</button>
+    </form>
+  </div>
+</section>
+{% endblock %}
